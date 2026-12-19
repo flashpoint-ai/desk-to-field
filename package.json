@@ -1,0 +1,36 @@
+{
+  "name": "desk-to-field",
+  "version": "0.1.0",
+  "description": "Enter a company or industry. Claude does the desk research, finds the hypotheses worth testing, then Flashpoint checks them with real people.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx scripts/self-test.ts",
+    "research": "tsx scripts/research.ts"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@x402/evm": "^2.34.0",
+    "@x402/fetch": "^2.34.0",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "viem": "^2.58.13"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
+  }
+}

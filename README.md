@@ -1,0 +1,166 @@
+# Desk to Field
+
+**Desk research tells you what might be true. Real people tell you what is.** Enter a company or an industry. Claude reads the public web the way a good analyst would, works out which beliefs are worth testing, and then a survey on the [Flashpoint MCP](https://docs.flashpoint.ai) checks each one with people who match your audience.
+
+**Useful on its own:** with just a Claude API key it does the desk research and hands you the hypotheses, with no Flashpoint cost. The survey step is an optional add-on when you want real people to check the answers.
+
+It opens in **demo mode**: a made-up market, no keys, no wallet, no network calls, no spend. You can deploy it and click through the whole flow in about a minute.
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fflashpoint-ai%2Fmcp-examples%2Ftree%2Fmain%2Fdesk-to-field&project-name=desk-to-field&repository-name=desk-to-field)
+
+> The demo researches "home coffee subscriptions" with four invented brands (Ridgeline Roast Club, Kettlebird, Morrow Beans, Steadybrew). Every company, source, quote and number in demo mode is made up.
+
+![After the field test: how many held up, who called it, and desk research vs people on each card](docs/screenshot-verdict.png)
+
+---
+
+## What it does
+
+**1. Desk research (Claude + web search).** Claude searches and reads:
+
+- competitor websites, pricing pages and docs
+- earnings calls and investor letters of the public players
+- customer reviews (G2, Capterra, Trustpilot, app stores, whichever fit)
+- Reddit and forum threads where customers complain or explain why they quit
+
+Every finding cites its sources.
+
+**2. The four questions.** From those findings Claude answers:
+
+1. What do the winners understand about customers that competitors miss?
+2. What assumptions does the whole industry take for granted?
+3. What happens if those assumptions are wrong?
+4. Which pain points come up again and again but are poorly solved?
+
+Then it picks 3 to 5 hypotheses worth testing, **steelmans** each one, shows **where it fails**, rates how sure the desk research is, and writes one survey question per hypothesis with the bar it must clear.
+
+![A card per hypothesis where you make your call before people answer](docs/screenshot-hypotheses.png)
+
+**3. Make your call.** Before anyone answers, guess whether most people will back each hypothesis.
+
+**4. The field test (Flashpoint).** Flashpoint drafts one neutral survey that tests every hypothesis, runs it with synthetic people for a fast early read, and returns a verdict per hypothesis: **supported**, **mixed** or **not supported**. Each card flips to show desk research vs people, and a scoreboard shows how many the desk research called right, and how many you did. Then it quotes the cost of running the same survey with real people.
+
+The app decides each verdict from the numbers and the bar set *before* the survey ran (`lib/verdict.ts`), so the label can't drift from the data, and you can see where the desk research was overconfident.
+
+## Deploy in one click
+
+1. Click **Deploy with Vercel** above.
+2. Pick a name and click **Deploy**. You don't need to set any variables.
+3. Open your new URL, click **Research**, make your call on each hypothesis, then click **Test with people**.
+
+> Deployed demos send a `noindex` header (see `vercel.json`) so search engines skip them. Delete that file if you want yours indexed.
+
+## Run it on your computer
+
+You need Node.js 20 or newer.
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:3000 and click **Research**.
+
+Check the whole flow from the command line (demo mode, no spend):
+
+```bash
+npm test
+```
+
+Or run it as a tool your own agent can call. It prints JSON:
+
+```bash
+npm run research -- "meal kit delivery" --audience "US adults 25 to 45 who cook at home 3+ nights a week"
+npm run research -- "Acme Coffee" --company --field   # also runs the survey and returns the verdict
+```
+
+Without `--field` it stops after the hypotheses and makes no Flashpoint calls. It never asks for a real-panel quote.
+
+## How each step works
+
+| Step | What happens | Runs on | Live cost |
+| --- | --- | --- | --- |
+| 1. Desk research | Searches and reads competitor sites, pricing, docs, earnings coverage, reviews and forums. Cited findings as JSON. | Claude API, `web_search` + `web_fetch` | Claude API usage |
+| 2. Find the hypotheses | The four questions, then 3 to 5 steelmanned hypotheses with where each fails | Claude API | Claude API usage |
+| 3. Draft the survey | One neutral question per hypothesis, randomized, plus an open question. Draft only. | Flashpoint `tool_survey` | 0.50 USDC |
+| 4. Early read | AI personas matching your audience take the survey in minutes | Flashpoint `panel` | up to 0.60 USDC |
+| 5. Verdict | People's score per hypothesis, quotes, group differences, surprises, next moves | Flashpoint `tool_survey` | 0.50 USDC |
+| 6. Confirm with real people | Quote to field the same survey with real people. Quote only. | Flashpoint `tool_survey` | 0.50 USDC |
+
+About **2.10 USDC** in Flashpoint calls for a full live run, before any real-panel spend. Flashpoint prices are the public per-call prices for wallet agents in [llms.txt](https://flashpoint.ai/llms.txt). Claude API usage (tokens plus web searches) is billed to your own Claude account; see [Claude pricing](https://platform.claude.com/docs/en/about-claude/pricing). `MAX_WEB_SEARCHES` caps how much the desk research reads.
+
+Every prompt the app sends is shown under **For developers** at the bottom of the page, so you can copy them into your own agent.
+
+## Environment variables
+
+None are needed for demo mode. See `.env.example` for the full list. The two halves go live separately, so you can try real desk research while the surveys stay in demo mode.
+
+| Variable | What it does |
+| --- | --- |
+| `RESEARCH_MODE` | `mock` (default) or `live` for real desk research with Claude |
+| `ANTHROPIC_API_KEY` | Research live mode only. Your Claude API key. |
+| `CLAUDE_MODEL`, `CLAUDE_EFFORT`, `MAX_WEB_SEARCHES` | Optional. Defaults `claude-opus-5-5`, `high`, 15. |
+| `FLASHPOINT_MODE` | `mock` (default) or `live` for real Flashpoint surveys |
+| `WALLET_PRIVATE_KEY` | Flashpoint live mode only. A test wallet with a little USDC on Base. |
+| `MAX_USDC_PER_CALL`, `MAX_USDC_PER_SESSION` | Spend caps for Flashpoint live mode. Defaults 1 and 5. |
+| `FEED_*` | Turn on the live JSON feed (see below). |
+
+## Go live safely
+
+1. **Desk research:** add `RESEARCH_MODE` = `live` and `ANTHROPIC_API_KEY` (mark it sensitive) in Vercel under **Settings > Environment Variables**. Redeploy. Try it on your own company or industry with the surveys still in demo mode.
+2. **Surveys:** create a fresh wallet just for this app with a small amount of USDC on Base. Add `FLASHPOINT_MODE` = `live`, `WALLET_PRIVATE_KEY` (sensitive) and the two spend caps. Redeploy.
+
+The app signs in to Flashpoint with the wallet and pays per call with [x402](https://docs.flashpoint.ai/authentication). It stops when a cap is reached. It never confirms a quote or recruits real people for you: that needs your go-ahead inside Flashpoint.
+
+**Protect a live deployment.** Anyone who can open the URL can spend from your wallet and your Claude account up to your caps. Turn on Vercel's Deployment Protection, or keep live mode on your own computer.
+
+Desk research runs can take a few minutes. On Vercel's Hobby plan a function can time out first; run long research from your computer (`npm run research`) or on a plan with longer function limits.
+
+## Make it yours
+
+- **Your topic:** type any company or industry in the app, or change the defaults in `data/sample.ts`.
+- **Your sources:** add or drop source kinds in `DESK_SYSTEM` in `lib/study.ts`, for example patent filings or job posts.
+- **Stricter verdicts:** change the thresholds in `decideVerdict` in `lib/verdict.ts`.
+- **Your look:** CSS variables are at the top of `app/globals.css`.
+
+## The JSON feed
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET /api/feed` | The latest field verdict as JSON. Shape: `lib/verdict.ts`. |
+| `POST /api/study/<step>` | Runs one step (`desk`, `hypotheses`, `design`, `synthetic`, `results`, `real`). |
+
+In live mode, call the feed with `Authorization: Bearer <FEED_TOKEN>`, and set `FEED_SURVEY_ID`, `FEED_CONVERSATION_ID` and `FEED_HYPOTHESES_JSON` from a finished run. Each call is a paid `tool_survey` read.
+
+## Project layout
+
+```
+app/
+  page.tsx            the research board: search, phases, flow
+  board.tsx           sources feed, findings, four questions, hypothesis cards, scoreboard
+  api/study/[step]/   runs one step of the flow
+  api/feed/           the verdict as JSON
+lib/
+  claude.ts           desk research on the Claude API with web search (or demo answers)
+  flashpoint.ts       MCP client: mock mode, or live with wallet sign-in + x402 and spend caps
+  study.ts            the prompt for each step
+  research.ts         desk findings and hypothesis JSON shapes and parsers
+  verdict.ts          verdict JSON shape and the supported / mixed / not supported rule
+  mock.ts, mock-research.ts   demo answers (made-up market)
+data/sample.ts        the demo input
+scripts/
+  self-test.ts        runs the full flow in demo mode (npm test)
+  research.ts         the flow as a JSON command (npm run research)
+```
+
+## Known gaps
+
+- The Flashpoint `panel` arguments (`action: "create_and_run"`, `size`, `survey_id`) come from the docs, not a live run yet. Check the MCP's `tools/list` before your first live run.
+- Desk research is only as good as what's public. Private companies and niche B2B markets have thinner sources, and Claude will say so in the findings.
+- Synthetic people are an early read, not proof. Confirm what matters with real people (step 6).
+
+Issues and pull requests are welcome.
+
+## License
+
+[MIT](LICENSE)

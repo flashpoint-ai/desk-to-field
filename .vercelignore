@@ -1,0 +1,8 @@
+# Keep local secrets and build output out of Vercel uploads.
+.env
+.env.*
+!.env.example
+node_modules
+.next
+.DS_Store
+*.zip
