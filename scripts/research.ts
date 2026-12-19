@@ -11,6 +11,8 @@
 import { runStep, type StudyInput, type Step } from "../lib/study";
 import { SAMPLE } from "../data/sample";
 
+import { mkdirSync, writeFileSync } from "node:fs";
+
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(`--${name}`);
 const opt = (name: string) => {
@@ -29,6 +31,9 @@ const input: StudyInput = {
 
 const steps: Step[] = flag("field") ? ["desk", "hypotheses", "design", "synthetic", "results"] : ["desk", "hypotheses"];
 let spent = 0;
+const tokens = { searches: 0, inputTokens: 0, outputTokens: 0 };
+const record: { step: Step; mode: string; usdc: number; text: string }[] = [];
+let verdict: unknown;
 for (const step of steps) {
   process.stderr.write(`${step}... `);
   const r = await runStep(step, input);
@@ -37,7 +42,29 @@ for (const step of steps) {
   input.conversationId = r.conversationId;
   input.surveyId = r.surveyId;
   spent += r.costUsdc;
-  process.stderr.write(`done (${r.mode})\n`);
-  if (r.verdict) console.log(JSON.stringify({ desk: input.desk, brief: input.brief, verdict: r.verdict, flashpoint_usdc: spent }, null, 2));
+  if (r.usage) {
+    tokens.searches += r.usage.searches;
+    tokens.inputTokens += r.usage.inputTokens;
+    tokens.outputTokens += r.usage.outputTokens;
+  }
+  if (r.verdict) verdict = r.verdict;
+  record.push({ step, mode: r.mode, usdc: r.costUsdc, text: r.text });
+  process.stderr.write(`done (${r.mode}, ${r.costUsdc.toFixed(2)} USDC)\n`);
+  // Don't pay for a results read if the panel never ran.
+  if (step === "synthetic" && r.mode === "live" && /\b(error|needs|missing|invalid)\b/i.test(r.text)) {
+    process.stderr.write(`\nThe synthetic panel did not run, so results were skipped. Flashpoint said:\n${r.text}\n`);
+    break;
+  }
 }
-if (!flag("field")) console.log(JSON.stringify({ desk: input.desk, brief: input.brief }, null, 2));
+
+// Always save the full run, so a reply the app can't read is never lost.
+const dir = "runs";
+mkdirSync(dir, { recursive: true });
+const file = `${dir}/${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+writeFileSync(file, JSON.stringify({ input: { ...input, desk: undefined, brief: undefined }, steps: record, flashpoint_usdc: spent, claude: tokens }, null, 2));
+
+console.log(JSON.stringify({ desk: input.desk, brief: input.brief, verdict: verdict ?? null, flashpoint_usdc: spent, claude: tokens }, null, 2));
+if (flag("field") && !verdict) {
+  process.stderr.write(`\nNo verdict: the results reply had no hypotheses JSON the app could read. Raw reply:\n\n${record.at(-1)?.text ?? ""}\n`);
+}
+process.stderr.write(`\nFlashpoint spend: ${spent.toFixed(2)} USDC. Claude: ${tokens.inputTokens} input tokens, ${tokens.outputTokens} output tokens, ${tokens.searches} searches. Full run saved to ${file}\n`);

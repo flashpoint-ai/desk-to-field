@@ -9,10 +9,10 @@ const fakeId = (prefix: string) => `${prefix}_demo_${Math.random().toString(36).
 
 export async function mockCallTool(name: string, args: Record<string, unknown>): Promise<MockResult> {
   await delay(Number(process.env.MOCK_DELAY_MS ?? 900));
-  const brief = String(args.brief ?? "");
+  const brief = String(args.brief ?? args.research_objective ?? "");
 
   if (name === "panel") {
-    const size = Number(args.size ?? 150);
+    const size = Number(args.size ?? args.num_respondents ?? 150);
     return {
       text: `Synthetic panel created (panel_id: syn_demo_01): ${size} personas matching the audience. 38% have had a coffee subscription before, 22% have one now. Fit score vs target population: 0.83.\nRan ${size} personas through survey ${String(args.survey_id ?? "srv_demo")}. ${size} completes, tagged source=synthetic. No real people were contacted.`,
     };

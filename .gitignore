@@ -7,3 +7,7 @@ node_modules
 *.tsbuildinfo
 next-env.d.ts
 
+
+# Run logs (may hold survey ids)
+*.log
+runs/

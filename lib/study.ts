@@ -136,7 +136,7 @@ export function buildPrompt(step: Step, input: StudyInput): string {
         hypList,
         `For each hypothesis give peopleScore: the % of respondents whose answers back the claim (0 to 100). Add the key number in words, one short quote, and where it changes by group.`,
         `List anything people said that the hypotheses did not predict, 2 to 4 next moves, and anything synthetic results or small groups can't tell us.`,
-        "End with one ```json code block in exactly this shape:",
+        "End with one ```json code block in exactly this shape. Use plain numbers (no % signs) and no links or receipts inside the JSON:",
         VERDICT_SCHEMA_EXAMPLE,
       ].join("\n");
     case "real":
@@ -191,7 +191,7 @@ export async function runStep(step: Step, input: StudyInput): Promise<StepResult
   const tool = TOOL_FOR[step];
   const args: Record<string, unknown> =
     tool === "panel"
-      ? { action: "create_and_run", brief: prompt, size: Math.min(200, input.syntheticSize ?? 150), survey_id: input.surveyId }
+      ? { action: "create_and_run", name: `${input.target} synthetic panel`, num_respondents: Math.min(200, input.syntheticSize ?? 150), research_objective: prompt, survey_id: input.surveyId }
       : {
           brief: prompt,
           ...(input.conversationId ? { conversation_id: input.conversationId } : {}),
