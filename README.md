@@ -1,5 +1,7 @@
 # Desk to Field
 
+**Live demo:** [desk-to-field.vercel.app](https://desk-to-field.vercel.app) (demo mode, made-up data, no spend)
+
 **Desk research tells you what might be true. Real people tell you what is.** Enter a company or an industry. Claude reads the public web the way a good analyst would, works out which beliefs are worth testing, and then a survey on the [Flashpoint MCP](https://docs.flashpoint.ai) checks each one with people who match your audience.
 
 **Useful on its own:** with just a Claude API key it does the desk research and hands you the hypotheses, with no Flashpoint cost. The survey step is an optional add-on when you want real people to check the answers.
