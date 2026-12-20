@@ -11,3 +11,8 @@ next-env.d.ts
 # Run logs (may hold survey ids)
 *.log
 runs/
+
+# macOS and tooling
+.DS_Store
+AGENTS.md
+!.env.example

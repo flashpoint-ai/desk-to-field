@@ -8,7 +8,7 @@
 
 It opens in **demo mode**: a made-up market, no keys, no wallet, no network calls, no spend. You can deploy it and click through the whole flow in about a minute.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fflashpoint-ai%2Fmcp-examples%2Ftree%2Fmain%2Fdesk-to-field&project-name=desk-to-field&repository-name=desk-to-field)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fflashpoint-ai%2Fdesk-to-field&project-name=desk-to-field&repository-name=desk-to-field)
 
 **Add the Flashpoint MCP to Claude Code:**
 
@@ -171,3 +171,7 @@ Issues and pull requests are welcome.
 ## License
 
 [MIT](LICENSE)
+
+## More examples
+
+This app is one of the [Flashpoint MCP examples](https://github.com/flashpoint-ai/mcp-examples). See that repo for the full list and the guide to using the Flashpoint MCP.
