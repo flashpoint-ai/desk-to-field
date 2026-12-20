@@ -10,6 +10,12 @@ It opens in **demo mode**: a made-up market, no keys, no wallet, no network call
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fflashpoint-ai%2Fmcp-examples%2Ftree%2Fmain%2Fdesk-to-field&project-name=desk-to-field&repository-name=desk-to-field)
 
+**Add the Flashpoint MCP to Claude Code:**
+
+```bash
+claude mcp add --transport http flashpoint https://api.flashpoint.ai/mcp
+```
+
 > The demo researches "home coffee subscriptions" with four invented brands (Ridgeline Roast Club, Kettlebird, Morrow Beans, Steadybrew). Every company, source, quote and number in demo mode is made up.
 
 ![After the field test: how many held up, who called it, and desk research vs people on each card](docs/screenshot-verdict.png)
