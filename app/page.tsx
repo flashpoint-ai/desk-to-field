@@ -6,6 +6,7 @@ import type { StepResult, Step } from "@/lib/study";
 import type { DeskFindings, ResearchBrief } from "@/lib/research";
 import type { FieldVerdict } from "@/lib/verdict";
 import { DeskBoard, FourQuestions, HypothesisCard, Scoreboard, type Guess } from "./board";
+import { Credits, FlashpointMark } from "./credits";
 
 type RunState = { desk?: DeskFindings; brief?: ResearchBrief; conversationId?: string; surveyId?: string };
 type Config = { mode: "mock" | "live"; researchMode: "mock" | "live"; model: string; maxPerSession: number };
@@ -105,7 +106,7 @@ export default function Home() {
     const el = ref.current;
     if (!el) return;
     const offset = (barRef.current?.offsetHeight ?? 0) + 16;
-    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - offset, behavior: "smooth" });
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - offset, behavior: "auto" });
   };
   const scrollTo = (ref: React.RefObject<HTMLElement | null>) => setTimeout(() => jump(ref), 80);
 
@@ -141,10 +142,7 @@ export default function Home() {
     <main className="board">
       <nav className="topbar" ref={barRef}>
         <div className="brand">
-          <span className="logo" aria-hidden>
-            <span className="logo-desk" />
-            <span className="logo-field" />
-          </span>
+          <FlashpointMark />
           Desk to Field
         </div>
         <ol className="progress-nav" aria-label="Jump to a section">
@@ -360,6 +358,7 @@ export default function Home() {
 
       <footer>
         Desk research by <a href="https://platform.claude.com/docs">Claude</a>, field research on the <a href="https://docs.flashpoint.ai">Flashpoint MCP</a>. Live mode never confirms a quote or recruits real people for you.
+        <Credits repo="desk-to-field" />
       </footer>
       </section>
     </main>

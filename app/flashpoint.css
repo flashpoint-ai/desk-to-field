@@ -1,0 +1,53 @@
+/*
+  Flashpoint mark, credits line and motion. Same file in every example app; import it last in app/layout.tsx.
+  All motion sits inside prefers-reduced-motion: no-preference. CSS only, no libraries.
+*/
+.fp-mark { display: inline-flex; flex: none; border-radius: 4px; }
+.fp-mark img { display: block; height: 22px; width: auto; }
+.credits { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--ink); }
+.credits a { text-decoration-color: var(--line); text-underline-offset: 3px; }
+.credits a:hover { text-decoration-color: currentColor; }
+.credits-brand { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; font-family: var(--ui); font-size: var(--t-sm); font-weight: 700; text-decoration: none; }
+.credits-brand img { display: block; height: 18px; width: auto; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root { --glide: cubic-bezier(.22, 1, .36, 1); interpolate-size: allow-keywords; scroll-behavior: smooth; }
+
+  @keyframes fp-rise { from { opacity: 0; translate: 0 18px; } }
+  @keyframes fp-drop { from { opacity: 0; translate: 0 -14px; } }
+  @keyframes fp-fill { from { clip-path: inset(0 100% 0 0); } }
+  @keyframes fp-fill-up { from { clip-path: inset(100% 0 0 0); } }
+
+  /* First load: bar drops in, then the hero and the cards under it rise one after another */
+  .topbar, .kit-bar { animation: fp-drop .7s var(--glide) backwards; }
+  .hero > *, .how > * { animation: fp-rise .9s var(--glide) backwards; }
+  .hero > :nth-child(1) { animation-delay: .08s; }
+  .hero > :nth-child(2) { animation-delay: .16s; }
+  .hero > :nth-child(3) { animation-delay: .24s; }
+  .how > :nth-child(1) { animation-delay: .32s; }
+  .how > :nth-child(2) { animation-delay: .4s; }
+  .how > :nth-child(3) { animation-delay: .48s; }
+
+  /* New sections and results */
+  .phase, .feed, .result { animation: fp-rise .8s var(--glide) backwards; }
+
+  /* Bars draw to their value. Runs once on a timer, so a bar can never rest at the wrong length. */
+  .meter i, .kit-meter i, .track i, .share i, .ctr-track i, .pick-bar i, .bar-line i, .bar-fill { animation: fp-fill 1.1s var(--glide) .15s backwards; }
+  .rev li i { animation: fp-fill-up 1.1s var(--glide) .15s backwards; }
+
+  /* Content below the fold eases in as you scroll. Browsers without scroll timelines just show it. */
+  @supports (animation-timeline: view()) {
+    .phase > *, .card:not(.hero, .closing) > * { animation: fp-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 35%; }
+  }
+
+  /* Controls */
+  :root button { transition: background-color .25s var(--glide), color .25s var(--glide), border-color .25s var(--glide), box-shadow .25s var(--glide), filter .25s var(--glide), opacity .25s var(--glide), transform .25s var(--glide), translate .25s var(--glide), scale .25s var(--glide); }
+  :root button:active:not(:disabled) { scale: .97; }
+  .go:hover:not(:disabled) { translate: 0 -1px; }
+  .search { transition: box-shadow .35s var(--glide); }
+  .search:focus-within { box-shadow: 0 16px 38px -18px rgba(0,0,0,.45), 0 0 0 4px var(--desk-soft); }
+
+  /* "Show more" panels open smoothly */
+  details::details-content { block-size: 0; overflow: clip; opacity: 0; transition: block-size .45s var(--glide), opacity .45s var(--glide), content-visibility .45s allow-discrete; }
+  details[open]::details-content { block-size: auto; opacity: 1; }
+}

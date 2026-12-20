@@ -52,10 +52,6 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 0.8em; }
 /* Top bar */
 .topbar { position: sticky; top: var(--s3); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--s4); margin-top: var(--s3); padding: var(--s2) var(--s2) var(--s2) var(--s4); background: var(--card); border-radius: var(--pill); box-shadow: 0 -14px 0 14px var(--page), 0 6px 24px -14px rgba(0,0,0,.35); }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -0.01em; }
-.logo { display: inline-flex; gap: 3px; }
-.logo span { width: 10px; height: 20px; border-radius: 3px; }
-.logo-desk { background: var(--desk); }
-.logo-field { background: var(--people); }
 .progress-nav { list-style: none; display: flex; gap: var(--s1); margin: 0; padding: var(--s1); background: var(--bg); border-radius: var(--pill); }
 .progress-nav li { display: flex; }
 .progress-nav button { border: 0; background: transparent; font-size: var(--t-sm); font-weight: 600; color: var(--muted); padding: 6px 14px; border-radius: var(--pill); white-space: nowrap; transition: background .15s, color .15s; }
