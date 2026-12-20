@@ -62,6 +62,8 @@ The app decides each verdict from the numbers and the bar set *before* the surve
 You need Node.js 20 or newer.
 
 ```bash
+git clone https://github.com/flashpoint-ai/desk-to-field.git
+cd desk-to-field
 npm install
 npm run dev
 ```
