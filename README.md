@@ -2,6 +2,14 @@
 
 **Live demo:** [desk-to-field.vercel.app](https://desk-to-field.vercel.app) (demo mode, made-up data, no spend)
 
+<!-- tagline:start (edit docs/tagline.md in flashpoint-ai/mcp-examples) -->
+**[Flashpoint MCP](https://docs.flashpoint.ai):** Run surveys and real or synthetic respondent panels from any AI agent, with pay-per-call USDC.
+
+```bash
+claude mcp add --transport http flashpoint https://api.flashpoint.ai/mcp
+```
+<!-- tagline:end -->
+
 **Desk research tells you what might be true. Real people tell you what is.** Enter a company or an industry. Claude reads the public web the way a good analyst would, works out which beliefs are worth testing, and then a survey on the [Flashpoint MCP](https://docs.flashpoint.ai) checks each one with people who match your audience.
 
 **Useful on its own:** with just a Claude API key it does the desk research and hands you the hypotheses, with no Flashpoint cost. The survey step is an optional add-on when you want real people to check the answers.
@@ -9,12 +17,6 @@
 It opens in **demo mode**: a made-up market, no keys, no wallet, no network calls, no spend. You can deploy it and click through the whole flow in about a minute.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fflashpoint-ai%2Fdesk-to-field&project-name=desk-to-field&repository-name=desk-to-field)
-
-**Add the Flashpoint MCP to Claude Code:**
-
-```bash
-claude mcp add --transport http flashpoint https://api.flashpoint.ai/mcp
-```
 
 > The demo researches "home coffee subscriptions" with four invented brands (Ridgeline Roast Club, Kettlebird, Morrow Beans, Steadybrew). Every company, source, quote and number in demo mode is made up.
 
