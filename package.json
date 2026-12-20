@@ -11,7 +11,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "tsx scripts/self-test.ts",
-    "research": "tsx scripts/research.ts"
+    "research": "tsx scripts/research.ts",
+    "social": "tsx scripts/social.ts"
   },
   "engines": {
     "node": ">=20"

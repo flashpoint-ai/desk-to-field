@@ -28,6 +28,7 @@ const DESK = {
     { bucket: "reviews", headline: "Inconsistent taste hurts more than staleness", point: "Freshness gets praise, but inconsistent taste from bag to bag drags ratings down more.", sourceIds: ["s6"] },
     { bucket: "forums", headline: "Guilt over unopened bags leads to cancelling", point: "People describe guilt about unopened bags, then cancelling instead of skipping.", sourceIds: ["s7", "s8"] },
     { bucket: "forums", headline: "People forget to pause, then cancel", point: "Many say they meant to pause during a busy month, forgot, and cancelled when the next box arrived.", sourceIds: ["s8"] },
+    { bucket: "social", headline: "\"Bag pile\" posts get the most engagement", point: "The most-shared posts about these brands show unopened bags piling up, not taste or price.", sourceIds: ["s101", "s103", "s105"] },
   ],
 };
 
@@ -91,7 +92,7 @@ const BRIEF = {
 };
 
 export function mockDesk(): string {
-  return `Desk research on home coffee subscriptions in the United States (demo: a made-up market). Read 8 source groups across the four main players.
+  return `Desk research on home coffee subscriptions in the United States (demo: a made-up market). Read 8 source groups and 5 social posts across the four main players.
 
 The clearest signal: "too much coffee" beats price as the top complaint, and the one brand that ships when people run low is growing fastest.
 

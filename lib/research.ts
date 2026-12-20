@@ -2,7 +2,10 @@
 // Every step ends its reply with one ```json block, so the UI, the feed and
 // your own agent can use the result without parsing prose.
 
-export type SourceKind = "site" | "pricing" | "docs" | "earnings" | "reviews" | "forum" | "news" | "other";
+import type { CompetitorPick } from "./competitors";
+import type { SocialPack } from "./social";
+
+export type SourceKind = "site" | "pricing" | "docs" | "earnings" | "reviews" | "forum" | "social" | "news" | "other";
 
 export type Source = {
   id: string;
@@ -13,7 +16,7 @@ export type Source = {
   note?: string;
 };
 
-export type Bucket = "competitors" | "pricing" | "earnings" | "reviews" | "forums";
+export type Bucket = "competitors" | "pricing" | "earnings" | "reviews" | "forums" | "social";
 
 export type DeskFindings = {
   target: string;
@@ -24,6 +27,10 @@ export type DeskFindings = {
   sources: Source[];
   /** Each finding cites one or more source ids. */
   findings: { bucket: Bucket; /** Eight words or fewer. */ headline?: string; point: string; sourceIds: string[] }[];
+  /** How the competitors were picked (keyword overlap), when that step ran. */
+  picking?: CompetitorPick;
+  /** What the free social source returned (Reddit, TikTok, YouTube), without the posts themselves. */
+  social?: Pick<SocialPack, "mode" | "calls" | "notes"> & { posts: number; byPlatform: Record<string, number> };
 };
 
 export type Hypothesis = {
@@ -100,8 +107,8 @@ const pct = (v: unknown, fallback = 50) => {
   return Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : fallback;
 };
 
-const KINDS: SourceKind[] = ["site", "pricing", "docs", "earnings", "reviews", "forum", "news", "other"];
-const BUCKETS: Bucket[] = ["competitors", "pricing", "earnings", "reviews", "forums"];
+const KINDS: SourceKind[] = ["site", "pricing", "docs", "earnings", "reviews", "forum", "social", "news", "other"];
+const BUCKETS: Bucket[] = ["competitors", "pricing", "earnings", "reviews", "forums", "social"];
 
 export function parseDeskFindings(text: string, ctx: { target: string; market: string }): DeskFindings | undefined {
   const j = extractJson(text) as Record<string, unknown> | undefined;
@@ -174,8 +181,8 @@ export const DESK_SCHEMA_EXAMPLE = `{
   "target": "string",
   "market": "string",
   "players": [{ "name": "string", "position": "how they compete, one line", "note": "string" }],
-  "sources": [{ "id": "s1", "kind": "site | pricing | docs | earnings | reviews | forum | news | other", "title": "string", "url": "https://...", "note": "why it matters" }],
-  "findings": [{ "bucket": "competitors | pricing | earnings | reviews | forums", "headline": "eight words or fewer", "point": "one specific, factual finding", "sourceIds": ["s1"] }]
+  "sources": [{ "id": "s1", "kind": "site | pricing | docs | earnings | reviews | forum | social | news | other", "title": "string", "url": "https://...", "note": "why it matters" }],
+  "findings": [{ "bucket": "competitors | pricing | earnings | reviews | forums | social", "headline": "eight words or fewer", "point": "one specific, factual finding", "sourceIds": ["s1"] }]
 }`;
 
 export const BRIEF_SCHEMA_EXAMPLE = `{

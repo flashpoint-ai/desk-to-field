@@ -1,7 +1,9 @@
 // The Desk to Field flow. Two Claude steps, then four Flashpoint MCP calls.
 //
-//   desk       -> Claude + web search: competitor sites, pricing pages and docs,
-//                 earnings calls, reviews, forum complaints. Returns cited findings.
+//   desk       -> 1. pick competitors by keyword overlap (lib/competitors.ts, free)
+//                 2. pull Reddit, TikTok and YouTube posts (lib/social.ts, free Monid key)
+//                 3. Claude + web search: competitor sites, pricing pages and docs,
+//                    earnings calls, reviews, forum complaints. Returns cited findings.
 //   hypotheses -> Claude answers the four questions and steelmans the top
 //                 hypotheses, with where each one fails.
 //   design     -> tool_survey drafts a survey that tests each hypothesis (draft only)
@@ -23,6 +25,8 @@ import {
   type DeskFindings,
   type ResearchBrief,
 } from "./research";
+import { pickCompetitors, pickForPrompt, parseCandidates, mockPick, CANDIDATES_SCHEMA, type Candidate, type CompetitorPick } from "./competitors";
+import { socialPack, socialForPrompt, type SocialPack } from "./social";
 import { extractVerdict, VERDICT_SCHEMA_EXAMPLE, type FieldVerdict } from "./verdict";
 import type { ResearchInput } from "@/data/sample";
 
@@ -30,6 +34,10 @@ export type Step = "desk" | "hypotheses" | "design" | "synthetic" | "results" | 
 export const STEPS: Step[] = ["desk", "hypotheses", "design", "synthetic", "results", "real"];
 
 export type StudyInput = ResearchInput & {
+  /** Optional: candidate competitor sites to score, instead of asking Claude for them. */
+  candidates?: Candidate[];
+  /** Optional: the target company's own site, for company mode. */
+  targetUrl?: string;
   syntheticSize?: number;
   realSize?: number;
   desk?: DeskFindings;
@@ -51,7 +59,7 @@ export type StepResult = Omit<ToolResult, "data"> & {
 };
 
 export const TOOL_FOR: Record<Step, string> = {
-  desk: "claude + web_search",
+  desk: "keyword overlap + free social + claude web_search",
   hypotheses: "claude",
   design: "tool_survey",
   synthetic: "panel",
@@ -74,7 +82,12 @@ const BRIEF_SYSTEM = `You are a sharp strategist turning desk research into hypo
 
 const who = (i: ResearchInput) => (i.kind === "company" ? `the company "${i.target}" and its main competitors` : `the "${i.target}" industry`);
 
-export function buildPrompt(step: Step, input: StudyInput): string {
+/** Extra context the desk step gathers before Claude reads the web. */
+export type DeskExtras = { pick?: CompetitorPick; social?: { text: string; ids: string[] } };
+
+export const SOCIAL_FIRST_ID = 101;
+
+export function buildPrompt(step: Step, input: StudyInput, extras: DeskExtras = {}): string {
   const syn = Math.min(200, input.syntheticSize ?? 150);
   const real = input.realSize ?? 300;
   const hyps = input.brief?.hypotheses ?? [];
@@ -85,8 +98,13 @@ export function buildPrompt(step: Step, input: StudyInput): string {
       return [
         `Do desk research on ${who(input)} in ${input.market}.`,
         input.focus ? `We especially want to understand: ${input.focus}` : "",
-        `Find the top 3 to 5 players. Read their sites, pricing pages and docs, earnings coverage for any public players, customer reviews, and forum complaints.`,
-        `Aim for 6 to 12 findings across the five source kinds, each citing source ids.`,
+        extras.pick && pickForPrompt(extras.pick)
+          ? `${pickForPrompt(extras.pick)}\nUse these as the top players (drop any that turn out not to compete). Read their sites, pricing pages and docs, earnings coverage for any public players, customer reviews, and forum complaints.`
+          : `Find the top 3 to 5 players. Read their sites, pricing pages and docs, earnings coverage for any public players, customer reviews, and forum complaints.`,
+        extras.social?.ids.length
+          ? `Recent Reddit, TikTok and YouTube posts from a free social search are below. Treat them as anecdotes, not proof. When a finding draws on them, use bucket "social", cite them by their ids (${extras.social.ids[0]} and up), and list each one you cite in sources with kind "social".\n${extras.social.text}`
+          : "",
+        `Aim for 6 to 12 findings across the source kinds, each citing source ids.`,
         "Reply with a two-line summary, then end with one ```json code block in exactly this shape:",
         DESK_SCHEMA_EXAMPLE,
       ]
@@ -155,23 +173,14 @@ export async function runStep(step: Step, input: StudyInput): Promise<StepResult
   if (["design", "synthetic", "results", "real"].includes(step) && !input.brief?.hypotheses.length) throw new Error("Find the hypotheses first.");
   if (["synthetic", "results", "real"].includes(step) && !input.conversationId) throw new Error("Draft the survey first.");
 
+  if (step === "desk") return runDesk(input);
+
   const prompt = buildPrompt(step, input);
 
-  if (step === "desk" || step === "hypotheses") {
-    const r = await askClaude({
-      kind: step === "desk" ? "desk" : "brief",
-      system: step === "desk" ? DESK_SYSTEM : BRIEF_SYSTEM,
-      prompt,
-      web: step === "desk",
-    });
-    const desk = step === "desk" ? parseDeskFindings(r.text, input) : input.desk;
-    // If Claude left URLs out, fill them from the pages its searches returned.
-    if (step === "desk" && desk) {
-      for (const s of desk.sources) if (!s.url) s.url = r.searched.find((p) => p.title && s.title.includes(p.title))?.url;
-    }
-    const research = step === "hypotheses" ? parseBrief(r.text) : undefined;
-    if (step === "desk" && !desk) throw new Error("Claude's reply had no findings JSON. Try again.");
-    if (step === "hypotheses" && !research) throw new Error("Claude's reply had no hypotheses JSON. Try again.");
+  if (step === "hypotheses") {
+    const r = await askClaude({ kind: "brief", system: BRIEF_SYSTEM, prompt, web: false });
+    const research = parseBrief(r.text);
+    if (!research) throw new Error("Claude's reply had no hypotheses JSON. Try again.");
     return {
       text: stripJson(r.text),
       costUsdc: 0,
@@ -179,7 +188,7 @@ export async function runStep(step: Step, input: StudyInput): Promise<StepResult
       tool: TOOL_FOR[step],
       brief: prompt,
       mode: r.mode,
-      desk,
+      desk: input.desk,
       research,
       conversationId: input.conversationId,
       surveyId: input.surveyId,
@@ -220,3 +229,95 @@ export async function runStep(step: Step, input: StudyInput): Promise<StepResult
 }
 
 export { getResearchMode };
+
+// ---- Desk step ---------------------------------------------------------------------
+
+const envOn = (k: string) => (process.env[k]?.trim() || "on") !== "off";
+
+/** Candidate competitors: yours if given, else a short Claude web search. Then score them by keyword overlap. */
+async function findCompetitors(input: StudyInput, usage: { searches: number; inputTokens: number; outputTokens: number }): Promise<CompetitorPick | undefined> {
+  if (!envOn("PICK_COMPETITORS")) return undefined;
+  if (getResearchMode() === "mock" && !input.candidates?.length) return mockPick();
+
+  let candidates = input.candidates ?? [];
+  let target: Candidate | undefined = input.targetUrl ? { name: input.target, url: input.targetUrl } : undefined;
+  if (!candidates.length) {
+    const r = await askClaude({
+      kind: "candidates",
+      system: "You list competitor companies and their real home page URLs. Check URLs with web search. Never invent a company or URL.",
+      prompt: [
+        `List 8 to 15 companies that compete for the same customers as ${who(input)} in ${input.market}: direct competitors first, then close substitutes. Give each one's home page URL.`,
+        input.kind === "company" ? `Also give "${input.target}"'s own home page as target.` : `Set target to null.`,
+        "Reply with only one ```json code block in exactly this shape:",
+        CANDIDATES_SCHEMA,
+      ].join("\n"),
+      web: true,
+      maxSearches: Number(process.env.CANDIDATE_SEARCHES ?? 4),
+      effort: "low",
+    });
+    usage.searches += r.searches;
+    usage.inputTokens += r.inputTokens;
+    usage.outputTokens += r.outputTokens;
+    const parsed = parseCandidates(r.text);
+    candidates = parsed.candidates;
+    if (input.kind === "company") target ??= parsed.target;
+  }
+  if (!candidates.length) return undefined;
+  return pickCompetitors({ candidates, target, seed: [input.target], pick: Number(process.env.COMPETITORS_PICK ?? 5) });
+}
+
+async function runDesk(input: StudyInput): Promise<StepResult> {
+  const usage = { searches: 0, inputTokens: 0, outputTokens: 0 };
+  const notes: string[] = [];
+  const [pick, social] = await Promise.all([
+    findCompetitors(input, usage).catch((e) => {
+      notes.push(`Competitor picking skipped: ${e instanceof Error ? e.message : String(e)}`);
+      return undefined;
+    }),
+    socialPack(input.target).catch((e): SocialPack => ({ mode: "off", query: input.target, posts: [], calls: 0, notes: [String(e)] })),
+  ]);
+  const socialText = social.posts.length ? socialForPrompt(social, SOCIAL_FIRST_ID) : undefined;
+
+  const prompt = buildPrompt("desk", input, { pick, social: socialText });
+  const r = await askClaude({ kind: "desk", system: DESK_SYSTEM, prompt, web: true });
+  usage.searches += r.searches;
+  usage.inputTokens += r.inputTokens;
+  usage.outputTokens += r.outputTokens;
+
+  const desk = parseDeskFindings(r.text, input);
+  if (!desk) throw new Error("Claude's reply had no findings JSON. Try again.");
+  // If Claude left URLs out, fill them from the pages its searches returned.
+  for (const s of desk.sources) if (!s.url) s.url = r.searched.find((p) => p.title && s.title.includes(p.title))?.url;
+  // Make sure every social post Claude cited is in the source list, with its real link.
+  if (socialText) {
+    const cited = new Set(desk.findings.flatMap((f) => f.sourceIds));
+    socialText.ids.forEach((id, i) => {
+      const post = social.posts[i];
+      const label = { reddit: "Reddit", tiktok: "TikTok", youtube: "YouTube" }[post.platform];
+      const existing = desk.sources.find((s) => s.id === id);
+      if (existing) {
+        existing.kind = "social";
+        existing.url ??= post.url;
+      } else if (cited.has(id)) {
+        desk.sources.push({ id, kind: "social", title: `${label}: ${post.title}`, url: post.url, note: post.author });
+      }
+    });
+  }
+  if (pick) desk.picking = pick;
+  const byPlatform: Record<string, number> = {};
+  for (const p of social.posts) byPlatform[p.platform] = (byPlatform[p.platform] ?? 0) + 1;
+  desk.social = { mode: social.mode, calls: social.calls, notes: [...social.notes, ...notes], posts: social.posts.length, byPlatform };
+
+  return {
+    text: stripJson(r.text),
+    costUsdc: 0,
+    step: "desk",
+    tool: TOOL_FOR.desk,
+    brief: prompt,
+    mode: r.mode,
+    desk,
+    conversationId: input.conversationId,
+    surveyId: input.surveyId,
+    usage,
+  };
+}

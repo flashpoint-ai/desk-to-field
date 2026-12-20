@@ -125,6 +125,22 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 0.8em; }
 .players strong { display: block; font-size: var(--t-md); }
 .players span { display: block; color: var(--muted); font-size: var(--t-xs); line-height: 1.35; }
 .cols { display: grid; gap: var(--s4); align-items: start; }
+
+.pick { background: var(--card); border-radius: var(--radius); padding: var(--s4) var(--s5); margin-bottom: var(--s5); }
+.pick-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s2) var(--s4); margin-bottom: var(--s3); }
+.pick-head h3 { margin: 0; font-family: var(--ui); font-size: var(--t-sm); color: var(--desk); }
+.pick-head span { color: var(--muted); font-size: var(--t-xs); }
+.pick-head .more { margin: 0 0 0 auto; }
+.pick-rows { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--s2) var(--s5); }
+.pick-rows li { display: grid; grid-template-columns: minmax(0, 11rem) 1fr 3rem; align-items: center; gap: var(--s3); font-size: var(--t-sm); cursor: help; }
+.pick-rows li.out { color: var(--muted); }
+.pick-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.pick-bar { height: 8px; background: var(--desk-soft); border-radius: var(--pill); overflow: hidden; }
+.pick-bar i { display: block; height: 100%; background: var(--desk); border-radius: var(--pill); }
+.pick-rows li.out .pick-bar i { background: var(--line); }
+.pick-rows b { text-align: right; font-variant-numeric: tabular-nums; }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: var(--s4); font-size: var(--t-xs); color: var(--muted); }
+.chips em { font-style: normal; color: var(--ink); background: var(--desk-soft); padding: 3px 10px; border-radius: var(--pill); }
 @media (max-width: 900px) { .cols { grid-template-columns: 1fr 1fr !important; } }
 @media (max-width: 560px) { .cols { grid-template-columns: 1fr !important; } }
 .col { background: var(--desk-soft); border-radius: var(--radius); padding: var(--s4); display: grid; gap: var(--s2); align-content: start; }

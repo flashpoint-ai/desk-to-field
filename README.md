@@ -24,12 +24,15 @@ claude mcp add --transport http flashpoint https://api.flashpoint.ai/mcp
 
 ## What it does
 
-**1. Desk research (Claude + web search).** Claude searches and reads:
+**1. Desk research (Claude + web search).** First it picks the competitors that matter, by **keyword overlap**: it reads 8 to 15 candidate home pages, pulls their keywords (title, description, headings, body), and keeps the ones that share the most keywords with your site (company mode) or with the market as a whole (industry mode). In company mode it also lists **keyword gaps**: terms most of your competitors use that you don't. No SEO tool or key needed.
+
+It also pulls recent **Reddit, TikTok and YouTube** posts through [Monid's Free Social API](https://monid.ai/lp/free-social-api) (free key, no platform keys). Then Claude searches and reads:
 
 - competitor websites, pricing pages and docs
 - earnings calls and investor letters of the public players
 - customer reviews (G2, Capterra, Trustpilot, app stores, whichever fit)
 - Reddit and forum threads where customers complain or explain why they quit
+- the social posts above, treated as anecdotes, not proof
 
 Every finding cites its sources.
 
@@ -81,6 +84,13 @@ Or run it as a tool your own agent can call. It prints JSON:
 ```bash
 npm run research -- "meal kit delivery" --audience "US adults 25 to 45 who cook at home 3+ nights a week"
 npm run research -- "Acme Coffee" --company --field   # also runs the survey and returns the verdict
+npm run research -- "Acme Coffee" --company --site acme.com --competitors "rival1.com,rival2.com,rival3.com"   # score your own list
+```
+
+To check just the free Reddit, TikTok and YouTube pull (needs `MONID_API_KEY` in `.env.local`; no Claude or Flashpoint calls):
+
+```bash
+npm run social -- "meal kit delivery"
 ```
 
 Without `--field` it stops after the hypotheses and makes no Flashpoint calls. It never asks for a real-panel quote.
@@ -89,7 +99,9 @@ Without `--field` it stops after the hypotheses and makes no Flashpoint calls. I
 
 | Step | What happens | Runs on | Live cost |
 | --- | --- | --- | --- |
-| 1. Desk research | Searches and reads competitor sites, pricing, docs, earnings coverage, reviews and forums. Cited findings as JSON. | Claude API, `web_search` + `web_fetch` | Claude API usage |
+| 1a. Pick competitors | Reads candidate home pages and keeps the ones with the most keyword overlap. Lists keyword gaps. | Plain `fetch` (candidates from a short Claude search, or your list) | Free (a few Claude searches if it finds candidates) |
+| 1b. Social posts | Reddit, TikTok and YouTube search, one call per platform | [Monid Free Social API](https://monid.ai/lp/free-social-api) | Free (counts toward Monid's daily free limit) |
+| 1c. Desk research | Searches and reads competitor sites, pricing, docs, earnings coverage, reviews and forums. Cited findings as JSON. | Claude API, `web_search` + `web_fetch` | Claude API usage |
 | 2. Find the hypotheses | The four questions, then 3 to 5 steelmanned hypotheses with where each fails | Claude API | Claude API usage |
 | 3. Draft the survey | One neutral question per hypothesis, randomized, plus an open question. Draft only. | Flashpoint `tool_survey` | 0.50 USDC |
 | 4. Early read | AI personas matching your audience take the survey in minutes | Flashpoint `panel` | up to 0.60 USDC |
@@ -109,6 +121,9 @@ None are needed for demo mode. See `.env.example` for the full list. The two hal
 | `RESEARCH_MODE` | `mock` (default) or `live` for real desk research with Claude |
 | `ANTHROPIC_API_KEY` | Research live mode only. Your Claude API key. |
 | `CLAUDE_MODEL`, `CLAUDE_EFFORT`, `MAX_WEB_SEARCHES` | Optional. Defaults `claude-opus-5-5`, `high`, 15. |
+| `MONID_API_KEY` | Optional. Free key from [Monid](https://monid.ai/lp/free-social-api) for Reddit, TikTok and YouTube posts. Without it, Claude's own web search still covers Reddit and forums. |
+| `SOCIAL_MODE` | `auto` (default: demo posts in demo mode, live when `MONID_API_KEY` is set) or `off` |
+| `PICK_COMPETITORS`, `COMPETITORS_PICK`, `CANDIDATE_SEARCHES` | Keyword-overlap picking: `on`/`off` (default `on`), how many to keep (5), Claude searches to find candidates (4) |
 | `FLASHPOINT_MODE` | `mock` (default) or `live` for real Flashpoint surveys |
 | `WALLET_PRIVATE_KEY` | Flashpoint live mode only. A test wallet with a little USDC on Base. |
 | `MAX_USDC_PER_CALL`, `MAX_USDC_PER_SESSION` | Spend caps for Flashpoint live mode. Defaults 1 and 5. |
@@ -137,7 +152,7 @@ Desk research runs can take a few minutes. On Vercel's Hobby plan a function can
 | Endpoint | Returns |
 | --- | --- |
 | `GET /api/feed` | The latest field verdict as JSON. Shape: `lib/verdict.ts`. |
-| `POST /api/study/<step>` | Runs one step (`desk`, `hypotheses`, `design`, `synthetic`, `results`, `real`). |
+| `POST /api/study/<step>` | Runs one step (`desk`, `hypotheses`, `design`, `synthetic`, `results`, `real`). The `desk` step also takes optional `targetUrl` and `candidates: [{ name, url }]`. |
 
 In live mode, call the feed with `Authorization: Bearer <FEED_TOKEN>`, and set `FEED_SURVEY_ID`, `FEED_CONVERSATION_ID` and `FEED_HYPOTHESES_JSON` from a finished run. Each call is a paid `tool_survey` read.
 
@@ -151,6 +166,8 @@ app/
   api/feed/           the verdict as JSON
 lib/
   claude.ts           desk research on the Claude API with web search (or demo answers)
+  competitors.ts      pick competitors by keyword overlap, and keyword gaps
+  social.ts           Reddit, TikTok and YouTube posts via Monid's free endpoints
   flashpoint.ts       MCP client: mock mode, or live with wallet sign-in + x402 and spend caps
   study.ts            the prompt for each step
   research.ts         desk findings and hypothesis JSON shapes and parsers
@@ -166,6 +183,8 @@ scripts/
 
 - The Flashpoint `panel` arguments (`action: "create_and_run"`, `size`, `survey_id`) come from the docs, not a live run yet. Check the MCP's `tools/list` before your first live run.
 - Desk research is only as good as what's public. Private companies and niche B2B markets have thinner sources, and Claude will say so in the findings.
+- Keyword overlap reads home pages only. Sites that block bots or render everything in JavaScript show as "n/a" and aren't scored.
+- Monid's free tier has hourly and daily limits (see their page). When a platform fails or hits the limit, the run carries on without it and says so.
 - Synthetic people are an early read, not proof. Confirm what matters with real people (step 6).
 
 Issues and pull requests are welcome.

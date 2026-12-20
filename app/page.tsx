@@ -11,6 +11,8 @@ type RunState = { desk?: DeskFindings; brief?: ResearchBrief; conversationId?: s
 type Config = { mode: "mock" | "live"; researchMode: "mock" | "live"; model: string; maxPerSession: number };
 
 const DESK_STATUS = [
+  "Picking competitors by keyword overlap",
+  "Pulling Reddit, TikTok and YouTube posts",
   "Finding the top players",
   "Reading competitor sites and docs",
   "Checking pricing pages",

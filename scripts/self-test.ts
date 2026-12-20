@@ -8,6 +8,8 @@ import { runStep, STEPS, buildPrompt, type StudyInput } from "../lib/study";
 import { extractVerdict, decideVerdict, type FieldVerdict } from "../lib/verdict";
 import { parseDeskFindings, extractJson } from "../lib/research";
 import { SAMPLE } from "../data/sample";
+import { keywordsFromHtml, scoreOverlap, parseCandidates, mockPick } from "../lib/competitors";
+import { normalize, socialPack, getSocialMode } from "../lib/social";
 
 let failures = 0;
 const check = (ok: boolean, msg: string) => {
@@ -30,8 +32,42 @@ for (const step of STEPS) {
 
 const d = input.desk;
 check(!!d && d.players.length >= 3, "desk research found 3+ players");
-check(!!d && new Set(d.findings.map((f) => f.bucket)).size === 5, "findings cover all five source kinds");
+check(!!d && new Set(d.findings.map((f) => f.bucket)).size === 6, "findings cover all six source kinds (incl. social)");
 check(!!d && d.findings.every((f) => f.sourceIds.every((id) => d.sources.some((s) => s.id === id))), "every finding cites a real source id");
+
+// Free social source (demo data in mock mode, no network).
+check(d?.social?.mode === "mock" && d.social.posts === 5 && d.social.byPlatform.tiktok === 2, "social: demo posts from Reddit, TikTok and YouTube");
+check(!!d && ["s101", "s103", "s105"].every((id) => d.sources.find((s) => s.id === id)?.kind === "social"), "social: cited posts are added to sources with kind social");
+const redditLike = { data: { children: [{ kind: "t3", data: { title: "Why I quit", permalink: "/r/coffee/comments/abc", ups: 12, num_comments: 3, created_utc: 1765000000, author: "x" } }] } };
+const n1 = normalize("reddit", redditLike);
+check(n1.length === 1 && n1[0].url === "https://www.reddit.com/r/coffee/comments/abc" && n1[0].score === 12 && n1[0].comments === 3, "social: reads a Reddit listing");
+const n2 = normalize("youtube", { items: [{ id: { videoId: "v1" }, snippet: { title: "t" }, title: "Review", statistics: { viewCount: "1,200" } }] });
+check(n2[0]?.url === "https://www.youtube.com/watch?v=v1" && n2[0]?.score === 1200, "social: reads a YouTube result");
+process.env.RESEARCH_MODE = "live";
+check(getSocialMode() === "off", "social: off in live mode without MONID_API_KEY");
+const off = await socialPack("x");
+check(off.posts.length === 0 && off.calls === 0, "social: off mode makes no calls");
+process.env.RESEARCH_MODE = "mock";
+
+// Competitors by keyword overlap.
+const p = d?.picking;
+check(!!p && p.method === "market-core" && p.competitors.filter((c) => c.picked).length === 4, "competitors: 4 picked by market-core overlap");
+check(!!p && !p.competitors.find((c) => c.name === "Bramble Tea Co")?.picked && !p.competitors.find((c) => c.name === "Peak Grinder Supply")?.picked, "competitors: tea shop and grinder store dropped");
+check(!!p && p.competitors.find((c) => c.name === "Foxglove Coffee")?.overlap === null, "competitors: unreadable site is listed, not scored");
+const kw = keywordsFromHtml(`<html><head><title>Fresh Coffee Subscription | Beans</title><meta name="description" content="Coffee subscription that ships when you run low"></head><body><h1>Coffee subscription</h1><script>var coffee=1</script><p>Privacy policy</p></body></html>`);
+check(kw.includes("coffee subscription") && !kw.includes("privacy") && !kw.includes("var"), "competitors: keywords from title, meta and headings, not scripts or boilerplate");
+const t = { name: "Me", url: "https://me.test", terms: ["coffee subscription", "whole bean", "coffee"], ok: true };
+const sites = [
+  { name: "A", url: "https://a.test", terms: ["coffee subscription", "whole bean", "coffee", "ship when low"], ok: true },
+  { name: "B", url: "https://b.test", terms: ["coffee subscription", "coffee", "ship when low"], ok: true },
+  { name: "C", url: "https://c.test", terms: ["tea", "matcha"], ok: true },
+];
+const tp = scoreOverlap({ sites, target: t, pick: 2 });
+check(tp.method === "target" && tp.competitors[0].name === "A" && !tp.competitors.find((c) => c.name === "C")?.picked, "competitors: target mode ranks by overlap with the target");
+check(tp.gaps.includes("ship when low"), "competitors: gap = keyword competitors use that the target doesn't");
+check(parseCandidates('x ```json\n{"target":null,"candidates":[{"name":"A","url":"a.com"},{"name":"bad"}]}\n```').candidates.length === 1, "competitors: candidate parser drops bad rows");
+const deskPrompt = buildPrompt("desk", input, { pick: mockPick(), social: { text: "- s101 [reddit] \"x\"", ids: ["s101"] } });
+check(/keyword overlap/.test(deskPrompt) && /s101/.test(deskPrompt) && /anecdotes/.test(deskPrompt), "desk prompt includes picked competitors and social posts");
 
 const b = input.brief;
 check(!!b && b.winners.length > 0 && b.assumptions.length > 0 && b.painPoints.length > 0, "brief answers the four questions");

@@ -9,6 +9,7 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import { mockDesk, mockBrief } from "./mock-research";
+import { mockCandidatesText } from "./competitors";
 
 export type ClaudeResult = {
   text: string;
@@ -29,15 +30,19 @@ export function getResearchMode(): "mock" | "live" {
 export const CLAUDE_MODEL = () => env("CLAUDE_MODEL", "claude-opus-5-5");
 
 export async function askClaude(opts: {
-  kind: "desk" | "brief";
+  kind: "desk" | "brief" | "candidates";
   system: string;
   prompt: string;
   /** Turn on web search and fetch (desk step only). */
   web: boolean;
+  /** Override MAX_WEB_SEARCHES for this call. */
+  maxSearches?: number;
+  /** Override CLAUDE_EFFORT for this call. */
+  effort?: "low" | "medium" | "high";
 }): Promise<ClaudeResult> {
   if (getResearchMode() === "mock") {
     await new Promise((r) => setTimeout(r, Number(process.env.MOCK_DELAY_MS ?? 900)));
-    return { text: opts.kind === "desk" ? mockDesk() : mockBrief(), searched: [], searches: 0, inputTokens: 0, outputTokens: 0, mode: "mock" };
+    return { text: opts.kind === "desk" ? mockDesk() : opts.kind === "candidates" ? mockCandidatesText() : mockBrief(), searched: [], searches: 0, inputTokens: 0, outputTokens: 0, mode: "mock" };
   }
 
   if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
@@ -45,7 +50,7 @@ export async function askClaude(opts: {
   }
 
   const client = new Anthropic();
-  const maxSearches = Number(env("MAX_WEB_SEARCHES", "15"));
+  const maxSearches = opts.maxSearches ?? Number(env("MAX_WEB_SEARCHES", "15"));
   const tools: Anthropic.Beta.Messages.BetaToolUnion[] = opts.web
     ? [
         { type: "web_search_20260318", name: "web_search", max_uses: maxSearches },
@@ -69,7 +74,7 @@ export async function askClaude(opts: {
       fallbacks: "default",
       max_tokens: 64000,
       thinking: { type: "adaptive" },
-      output_config: { effort: (env("CLAUDE_EFFORT", "high") as "low" | "medium" | "high") },
+      output_config: { effort: opts.effort ?? (env("CLAUDE_EFFORT", "high") as "low" | "medium" | "high") },
       system: opts.system,
       tools,
       messages,

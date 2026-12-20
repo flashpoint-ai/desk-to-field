@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { DeskFindings, ResearchBrief, Hypothesis, Source, Bucket } from "@/lib/research";
+import type { CompetitorPick } from "@/lib/competitors";
 import type { FieldVerdict, HypothesisResult, VerdictLabel } from "@/lib/verdict";
 
 export type Guess = "agree" | "disagree";
@@ -12,6 +13,7 @@ const BUCKETS: { id: Bucket; label: string }[] = [
   { id: "earnings", label: "Earnings calls" },
   { id: "reviews", label: "Reviews" },
   { id: "forums", label: "Forums" },
+  { id: "social", label: "Reddit, TikTok, YouTube" },
 ];
 const VERDICT: Record<VerdictLabel, { word: string; mark: string }> = {
   supported: { word: "Supported", mark: "✓" },
@@ -90,6 +92,7 @@ export function DeskBoard({ d }: { d: DeskFindings }) {
           <Big value={d.sources.length} label="sources read" />
           <Big value={d.players.length} label="players compared" />
           <Big value={d.findings.length} label="findings" />
+          {!!d.social?.posts && <Big value={d.social.posts} label="social posts" />}
         </div>
         <ul className="players" aria-label="Players">
           {d.players.map((p) => (
@@ -101,7 +104,9 @@ export function DeskBoard({ d }: { d: DeskFindings }) {
         </ul>
       </div>
 
-      <div className="cols" style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))` }}>
+      {d.picking && <PickStrip p={d.picking} />}
+
+      <div className="cols" style={{ gridTemplateColumns: `repeat(${cols.length > 5 ? 3 : cols.length}, minmax(0, 1fr))` }}>
         {cols.map((c) => (
           <section key={c.id} className="col" aria-label={c.label}>
             <h3>
@@ -138,6 +143,50 @@ export function DeskBoard({ d }: { d: DeskFindings }) {
         </ol>
       </details>
     </div>
+  );
+}
+
+/** Why these competitors: each candidate's keyword overlap, picked ones first, plus keyword gaps. */
+function PickStrip({ p }: { p: CompetitorPick }) {
+  const [open, setOpen] = useState(false);
+  const picked = p.competitors.filter((c) => c.picked);
+  const rest = p.competitors.filter((c) => !c.picked);
+  const max = Math.max(1, ...p.competitors.map((c) => c.overlap ?? 0));
+  const row = (c: CompetitorPick["competitors"][number]) => (
+    <li key={c.url} className={c.picked ? "in" : "out"} title={c.shared.length ? `Shares: ${c.shared.join(", ")}` : c.overlap === null ? "Couldn't read this site" : "No shared keywords"}>
+      <span className="pick-name">{c.name}</span>
+      <span className="pick-bar" aria-hidden>
+        <i style={{ width: `${c.overlap === null ? 0 : Math.max(4, (100 * c.overlap) / max)}%` }} />
+      </span>
+      <b>{c.overlap === null ? "n/a" : `${c.overlap}%`}</b>
+    </li>
+  );
+  return (
+    <section className="pick" aria-label="How competitors were picked">
+      <div className="pick-head">
+        <h3>Picked by keyword overlap</h3>
+        <span>
+          {picked.length} of {p.competitors.length} sites, scored against {p.method === "target" ? `${p.target?.name ?? "your"} site` : "the market's shared keywords"}
+        </span>
+        {rest.length > 0 && (
+          <button className="more" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+            {open ? "Hide dropped" : `Show ${rest.length} dropped`}
+          </button>
+        )}
+      </div>
+      <ul className="pick-rows">
+        {picked.map(row)}
+        {open && rest.map(row)}
+      </ul>
+      {(p.gaps.length > 0 || p.reference.length > 0) && (
+        <div className="chips">
+          <span>{p.gaps.length ? "Gaps:" : "Shared keywords:"}</span>
+          {(p.gaps.length ? p.gaps : p.reference).slice(0, 8).map((t) => (
+            <em key={t}>{t}</em>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 
