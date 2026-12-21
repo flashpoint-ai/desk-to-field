@@ -183,7 +183,7 @@ scripts/
 
 ## Known gaps
 
-- The Flashpoint `panel` arguments (`action: "create_and_run"`, `size`, `survey_id`) come from the docs, not a live run yet. Check the MCP's `tools/list` before your first live run.
+- The Flashpoint `panel` arguments (`action: "synth_create_and_run"`, `name`, `num_respondents`, `research_objective`, `survey_id`; the action was called `synth_create_and_run` before Dec 2026) come from the docs, not a live run yet. Check the MCP's `tools/list` before your first live run.
 - Desk research is only as good as what's public. Private companies and niche B2B markets have thinner sources, and Claude will say so in the findings.
 - Keyword overlap reads home pages only. Sites that block bots or render everything in JavaScript show as "n/a" and aren't scored.
 - Monid's free tier has hourly and daily limits (see their page). When a platform fails or hits the limit, the run carries on without it and says so.

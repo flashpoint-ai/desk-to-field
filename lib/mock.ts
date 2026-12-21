@@ -7,7 +7,24 @@ type MockResult = { text: string; data?: Record<string, unknown>; conversationId
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const fakeId = (prefix: string) => `${prefix}_demo_${Math.random().toString(36).slice(2, 10)}`;
 
+// Current panel actions (flashpoint.ai/llms.txt, Dec 2026). The old names
+// create, run and create_and_run were renamed, so demo mode rejects them too.
+export const PANEL_ACTIONS = ["synth_create", "synth_run", "synth_create_and_run", "recruit"];
+
+export function checkPanelArgs(args: Record<string, unknown>) {
+  const action = String(args.action ?? "");
+  if (!PANEL_ACTIONS.includes(action)) {
+    throw new Error(`panel: unknown action "${action}". Use one of ${PANEL_ACTIONS.join(", ")}.`);
+  }
+  if (action.startsWith("synth_create")) {
+    for (const key of ["name", "num_respondents", "research_objective"]) {
+      if (args[key] === undefined || args[key] === "") throw new Error(`panel ${action}: missing ${key}`);
+    }
+  }
+}
+
 export async function mockCallTool(name: string, args: Record<string, unknown>): Promise<MockResult> {
+  if (name === "panel") checkPanelArgs(args);
   await delay(Number(process.env.MOCK_DELAY_MS ?? 900));
   const brief = String(args.brief ?? args.research_objective ?? "");
 
