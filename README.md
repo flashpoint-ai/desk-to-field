@@ -4,9 +4,9 @@
 
 Enter a company or an industry. Claude reads competitor sites, pricing pages, earnings calls, reviews and forums. You get cited findings, 3 to 5 hypotheses, the strongest case for each one, and where each could be wrong.
 
-![A card for each hypothesis, where you make your call before anyone answers](docs/screenshot-hypotheses.png)
+![Demo: research a market, make your call on each hypothesis, see the scores](docs/demo.gif)
 
-*Demo screen. The market and brands are made up.*
+*Demo mode, with a made-up market and AI-generated answers.*
 
 **[Try the live demo](https://desk-to-field.vercel.app)**, no keys or sign-up needed.
 
@@ -39,6 +39,8 @@ RESEARCH_MODE=live ANTHROPIC_API_KEY=your-key \
 | **2. Desk research** | Reads the public web and cites a source for every finding | A Claude API key |
 | **3. Hypotheses** | Picks 3 to 5 beliefs worth testing, argues for each one, and shows where it could fail | A Claude API key |
 | **4. Field test** | Turns the hypotheses into one neutral survey, then gets you a quote to ask real people | [Flashpoint](https://docs.flashpoint.ai), paid and optional |
+
+![A card for each hypothesis, where you make your call before anyone answers](docs/screenshot-hypotheses.png)
 
 Before it picks the hypotheses, Claude answers four questions:
 
