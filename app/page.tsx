@@ -327,7 +327,7 @@ export default function Home() {
                 <pre>{results.real.text}</pre>
               ) : (
                 <>
-                  <p>Those were synthetic people. Get a quote to ask real ones. Nothing is charged.</p>
+                  <p>Those were synthetic people. Get a quote to ask real ones. In live mode, the quote costs 0.50 USDC. Recruiting costs extra, and you approve it first.</p>
                   <button className="go people" disabled={working} onClick={() => run("real", state)}>
                     {busy === "real" ? "Getting quote..." : "Get a quote"}
                   </button>
