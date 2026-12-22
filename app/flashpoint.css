@@ -4,6 +4,8 @@
 */
 .fp-mark { display: inline-flex; flex: none; border-radius: 4px; }
 .fp-mark img { display: block; height: 22px; width: auto; }
+.star-link { margin: 16px 0 0; }
+.star-link a { font-weight: 600; text-underline-offset: 3px; }
 .credits { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--ink); }
 .credits a { text-decoration-color: var(--line); text-underline-offset: 3px; }
 .credits a:hover { text-decoration-color: currentColor; }

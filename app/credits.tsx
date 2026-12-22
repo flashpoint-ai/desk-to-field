@@ -20,3 +20,12 @@ export function Credits({ repo }: { repo: string }) {
     </div>
   );
 }
+
+/** Shown once, right after the demo's result. */
+export function StarLink({ repo }: { repo: string }) {
+  return (
+    <p className="star-link">
+      Useful? <a href={`https://github.com/flashpoint-ai/${repo}`}>Star it on GitHub</a> to find it later.
+    </p>
+  );
+}

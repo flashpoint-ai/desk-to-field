@@ -6,7 +6,7 @@ import type { StepResult, Step } from "@/lib/study";
 import type { DeskFindings, ResearchBrief } from "@/lib/research";
 import type { FieldVerdict } from "@/lib/verdict";
 import { DeskBoard, FourQuestions, HypothesisCard, Scoreboard, type Guess } from "./board";
-import { Credits, FlashpointMark } from "./credits";
+import { Credits, FlashpointMark, StarLink } from "./credits";
 
 type RunState = { desk?: DeskFindings; brief?: ResearchBrief; conversationId?: string; surveyId?: string };
 type Config = { mode: "mock" | "live"; researchMode: "mock" | "live"; model: string; maxPerSession: number };
@@ -335,6 +335,7 @@ export default function Home() {
               )}
             </div>
           )}
+          {verdict && <StarLink repo="desk-to-field" />}
         </section>
       )}
 

@@ -11,6 +11,7 @@ const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakart
 export const metadata: Metadata = {
   title: "Desk to Field: desk research, then check it with real people",
   description: "Claude researches a company or industry and finds the hypotheses worth testing. Flashpoint surveys check them with real people.",
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
