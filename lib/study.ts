@@ -14,7 +14,8 @@
 // Flashpoint live cost (public wallet prices): 0.50 + up to 0.60 + 0.50 + 0.50,
 // about 2.10 USDC, before any real-panel spend. Claude API usage is billed separately.
 
-import { getClient, type ToolResult } from "./flashpoint";
+import { getClient, getMode, type ToolResult } from "./flashpoint";
+import { handoffPrompt } from "./handoff";
 import { askClaude, getResearchMode } from "./claude";
 import {
   parseDeskFindings,
@@ -54,6 +55,8 @@ export type StepResult = Omit<ToolResult, "data"> & {
   desk?: DeskFindings;
   research?: ResearchBrief;
   verdict?: FieldVerdict;
+  /** Set instead of made-up answers when the research is real and Flashpoint isn't connected. */
+  handoff?: string;
   /** Claude steps only. */
   usage?: { searches: number; inputTokens: number; outputTokens: number };
 };
@@ -194,6 +197,11 @@ export async function runStep(step: Step, input: StudyInput): Promise<StepResult
       surveyId: input.surveyId,
       usage: { searches: r.searches, inputTokens: r.inputTokens, outputTokens: r.outputTokens },
     };
+  }
+
+  if (getResearchMode() === "live" && getMode() === "mock") {
+    const prompt = buildPrompt("design", input);
+    return { text: "Survey prompt ready. Nothing was sent.", costUsdc: 0, step, tool: TOOL_FOR[step], brief: prompt, mode: "mock", handoff: handoffPrompt(prompt) };
   }
 
   const client = await getClient();

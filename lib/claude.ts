@@ -23,8 +23,14 @@ export type ClaudeResult = {
 
 const env = (k: string, fallback = "") => process.env[k]?.trim() || fallback;
 
+/**
+ * RESEARCH_MODE wins if you set it. If you don't, a pasted key turns research on when
+ * the app runs on your computer. A Vercel URL is public, so there you opt in with RESEARCH_MODE=live.
+ */
 export function getResearchMode(): "mock" | "live" {
-  return env("RESEARCH_MODE", "mock") === "live" ? "live" : "mock";
+  const mode = env("RESEARCH_MODE");
+  if (mode) return mode === "live" ? "live" : "mock";
+  return env("ANTHROPIC_API_KEY") && !process.env.VERCEL ? "live" : "mock";
 }
 
 export const CLAUDE_MODEL = () => env("CLAUDE_MODEL", "claude-opus-5-5");

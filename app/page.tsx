@@ -6,6 +6,7 @@ import type { StepResult, Step } from "@/lib/study";
 import type { DeskFindings, ResearchBrief } from "@/lib/research";
 import type { FieldVerdict } from "@/lib/verdict";
 import { DeskBoard, FourQuestions, HypothesisCard, Scoreboard, type Guess } from "./board";
+import { Handoff } from "./handoff";
 import { Credits, FlashpointMark, StarLink } from "./credits";
 
 type RunState = { desk?: DeskFindings; brief?: ResearchBrief; conversationId?: string; surveyId?: string };
@@ -125,7 +126,8 @@ export default function Home() {
     scrollTo(fieldRef);
     for (const s of FIELD_STEPS) {
       const next = await run(s.id, cur);
-      if (!next) return;
+      // No conversation means the app handed over the survey prompt instead of running it.
+      if (!next?.conversationId) return;
       cur = next;
     }
     scrollTo(fieldRef);
@@ -228,7 +230,7 @@ export default function Home() {
           </div>
         )}
         {!researchLive && target !== SAMPLE.target && (
-          <p className="note">Demo mode always shows the made-up coffee subscription market. Set RESEARCH_MODE=live to research {target.trim() || "your own topic"} for real.</p>
+          <p className="note">Demo mode always shows the made-up coffee subscription market. To research {target.trim() || "your own topic"} for real, add <code>ANTHROPIC_API_KEY</code> to <code>.env.local</code>.</p>
         )}
         {error && <p className="error">{error}</p>}
       </section>
@@ -313,9 +315,11 @@ export default function Home() {
                   </li>
                 ))}
               </ol>
+            ) : results.design?.handoff ? (
+              <Handoff prompt={results.design.handoff} />
             ) : (
               <div className="cta-band">
-                <p>One survey checks all of them{fpLive ? "" : ". Demo mode, no spend"}.</p>
+                <p>One survey checks all of them{fpLive ? "" : ". No spend"}.</p>
                 <button className="go people" onClick={fieldTest} disabled={working}>
                   Test with people
                 </button>

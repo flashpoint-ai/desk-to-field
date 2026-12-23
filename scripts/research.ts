@@ -6,13 +6,19 @@
 //
 // Without --field it stops after the hypotheses (Claude only, no Flashpoint calls).
 // With --field it also drafts the survey, runs the synthetic panel and returns the verdict.
-// It never asks for a real-panel quote. Modes come from your env (.env.local is not read here;
-// export the variables or use `node --env-file=.env.local`).
+// It never asks for a real-panel quote. Keys and settings come from .env.local or your shell.
+// Your shell wins if both set the same one.
 
 import { runStep, type StudyInput, type Step } from "../lib/study";
 import { SAMPLE } from "../data/sample";
 
 import { mkdirSync, writeFileSync } from "node:fs";
+
+try {
+  process.loadEnvFile(".env.local");
+} catch {
+  /* no .env.local; use the shell */
+}
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(`--${name}`);
@@ -57,6 +63,10 @@ for (const step of steps) {
   if (r.verdict) verdict = r.verdict;
   record.push({ step, mode: r.mode, usdc: r.costUsdc, text: r.text });
   process.stderr.write(`done (${r.mode}, ${r.costUsdc.toFixed(2)} USDC)\n`);
+  if (r.handoff) {
+    process.stderr.write(`\nFlashpoint isn't connected, so no answers were made up. Paste this into an agent with the Flashpoint MCP to ask real people:\n\n${r.handoff}\n`);
+    break;
+  }
   // Don't pay for a results read if the panel never ran.
   if (step === "synthetic" && r.mode === "live" && /\b(error|needs|missing|invalid)\b/i.test(r.text)) {
     process.stderr.write(`\nThe synthetic panel did not run, so results were skipped. Flashpoint said:\n${r.text}\n`);
@@ -71,7 +81,7 @@ const file = `${dir}/${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
 writeFileSync(file, JSON.stringify({ input: { ...input, desk: undefined, brief: undefined }, steps: record, flashpoint_usdc: spent, claude: tokens }, null, 2));
 
 console.log(JSON.stringify({ desk: input.desk, brief: input.brief, verdict: verdict ?? null, flashpoint_usdc: spent, claude: tokens }, null, 2));
-if (flag("field") && !verdict) {
+if (flag("field") && !verdict && input.conversationId) {
   process.stderr.write(`\nNo verdict: the results reply had no hypotheses JSON the app could read. Raw reply:\n\n${record.at(-1)?.text ?? ""}\n`);
 }
 process.stderr.write(`\nFlashpoint spend: ${spent.toFixed(2)} USDC. Claude: ${tokens.inputTokens} input tokens, ${tokens.outputTokens} output tokens, ${tokens.searches} searches. Full run saved to ${file}\n`);

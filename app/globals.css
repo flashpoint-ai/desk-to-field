@@ -301,3 +301,9 @@ footer { margin-top: var(--s6); color: var(--muted); font-size: var(--t-xs); }
 .pass-note { margin: 0; display: flex; align-items: center; gap: var(--s2); font-size: var(--t-xs); color: var(--muted); }
 .pass-key { width: 2px; height: 14px; background: var(--ink); border-radius: 1px; flex: none; }
 @media (max-width: 640px) { .hyp-cards.wide { grid-template-columns: 1fr; } }
+
+/* The survey prompt, shown when Flashpoint isn't connected */
+.handoff { background: var(--card); border-radius: var(--radius); padding: var(--pad); display: grid; gap: var(--s3); justify-items: start; }
+.handoff p { margin: 0; }
+.handoff details { width: 100%; margin: 0; }
+.handoff .hint { color: var(--muted); font-size: var(--t-sm); }

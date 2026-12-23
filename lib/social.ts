@@ -8,11 +8,13 @@
 // current limits and terms. This file calls the HTTP API only; no Monid code is
 // copied here.
 //
-//   SOCIAL_MODE=auto (default)  mock when RESEARCH_MODE=mock, live when MONID_API_KEY is set, else off
+//   SOCIAL_MODE=auto (default)  mock in demo mode, live when MONID_API_KEY is set, else off
 //   SOCIAL_MODE=off             skip it; Claude's own web search still reads Reddit and forums
 //
 // The free endpoints are looked up with Monid's discover and inspect calls the first
 // time they're used, so the app keeps working if Monid renames a parameter.
+
+import { getResearchMode } from "./claude";
 
 export type Platform = "reddit" | "tiktok" | "youtube";
 
@@ -48,7 +50,7 @@ export function getSocialMode(): SocialPack["mode"] {
   if (m === "off") return "off";
   if (m === "mock") return "mock";
   if (m === "live") return "live";
-  if (env("RESEARCH_MODE", "mock") !== "live") return "mock";
+  if (getResearchMode() !== "live") return "mock";
   return env("MONID_API_KEY") ? "live" : "off";
 }
 

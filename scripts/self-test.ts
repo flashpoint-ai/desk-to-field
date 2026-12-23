@@ -7,6 +7,7 @@ process.env.MOCK_DELAY_MS = "0";
 import { runStep, STEPS, buildPrompt, type StudyInput } from "../lib/study";
 import { extractVerdict, decideVerdict, type FieldVerdict } from "../lib/verdict";
 import { parseDeskFindings, extractJson } from "../lib/research";
+import { getResearchMode } from "../lib/claude";
 import { SAMPLE } from "../data/sample";
 import { keywordsFromHtml, scoreOverlap, parseCandidates, mockPick } from "../lib/competitors";
 import { normalize, socialPack, getSocialMode } from "../lib/social";
@@ -116,6 +117,29 @@ check(oldNameRejected, "panel rejects the old create_and_run action name");
 let newNameOk = true;
 try { checkPanelArgs({ action: "synth_create_and_run", name: "x", num_respondents: 10, research_objective: "x", survey_id: "s" }); } catch { newNameOk = false; }
 check(newNameOk, "panel accepts synth_create_and_run");
+
+// A pasted key turns the live step on locally, but not on a public Vercel URL.
+const saved = { ...process.env };
+const mode = (e: Record<string, string>) => {
+  for (const k of ["RESEARCH_MODE", "ANTHROPIC_API_KEY", "VERCEL"]) delete process.env[k];
+  Object.assign(process.env, e);
+  return getResearchMode();
+};
+check(mode({}) === "mock", "no key: demo");
+check(mode({ ANTHROPIC_API_KEY: "k" }) === "live", "a pasted key is enough on your computer");
+check(mode({ ANTHROPIC_API_KEY: "k", VERCEL: "1" }) === "mock", "on Vercel a key alone stays in demo");
+check(mode({ ANTHROPIC_API_KEY: "k", VERCEL: "1", RESEARCH_MODE: "live" }) === "live", "on Vercel RESEARCH_MODE=live opts in");
+check(mode({ ANTHROPIC_API_KEY: "k", RESEARCH_MODE: "mock" }) === "mock", "RESEARCH_MODE=mock keeps the demo");
+for (const k of ["RESEARCH_MODE", "ANTHROPIC_API_KEY", "VERCEL"]) delete process.env[k];
+Object.assign(process.env, saved);
+
+// Real research and no Flashpoint wallet: hand back the survey prompt, never made-up answers.
+process.env.RESEARCH_MODE = "live";
+for (const step of ["design", "synthetic", "results", "real"] as const) {
+  const h = await runStep(step, { ...input });
+  check(!!h.handoff && !h.verdict && h.costUsdc === 0, `${step}: survey prompt instead of made-up answers`);
+}
+process.env.RESEARCH_MODE = "mock";
 
 console.log(failures ? `\n${failures} check(s) failed` : "\nAll checks passed");
 process.exit(failures ? 1 : 0);
